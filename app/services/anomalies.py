@@ -62,3 +62,35 @@ def add_isolation_forest_anomalies(
     result.loc[is_expense, "iforest_score"] = score.round(3)
     result.loc[is_expense, "is_anomaly_iforest"] = flagged
     return result
+
+def detect_anomalies(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Run both detectors and combine them. Needs 'amount' and 'category' columns.
+    Adds: is_anomaly, flagged_by, times_typical, reason
+    """
+    result = add_isolation_forest_anomalies(add_zscore_anomalies(df))
+
+    by_z = result["is_anomaly_zscore"]
+    by_forest = result["is_anomaly_iforest"]
+    result["is_anomaly"] = by_z | by_forest
+
+    result["flagged_by"] = ""
+    result.loc[by_z & ~by_forest, "flagged_by"] = "z-score"
+    result.loc[by_forest & ~by_z, "flagged_by"] = "isolation forest"
+    result.loc[by_z & by_forest, "flagged_by"] = "both"
+
+    # How many times bigger than a typical expense of the same category?
+    is_expense = result["amount"] < 0
+    spend = result["amount"].abs()
+    typical = spend[is_expense].groupby(result.loc[is_expense, "category"]).transform("median")
+    result["times_typical"] = (spend / typical).round(1)
+
+    # A plain-English reason the dashboard can show next to each flag
+    flagged = result["is_anomaly"]
+    result["reason"] = ""
+    result.loc[flagged, "reason"] = (
+        "₹" + spend[flagged].round(0).astype(int).map("{:,}".format)
+        + " is " + result.loc[flagged, "times_typical"].astype(str)
+        + "x the typical " + result.loc[flagged, "category"] + " expense"
+    )
+return result
