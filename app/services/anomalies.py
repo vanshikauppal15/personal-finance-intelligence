@@ -29,6 +29,7 @@ def add_zscore_anomalies(df: pd.DataFrame, threshold: float = 3.0) -> pd.DataFra
     result.loc[is_expense, "is_anomaly_zscore"] = z > threshold
     return result
 
+
 def add_isolation_forest_anomalies(
     df: pd.DataFrame, contamination: float = 0.01, only_large: bool = True
 ) -> pd.DataFrame:
@@ -63,6 +64,7 @@ def add_isolation_forest_anomalies(
     result.loc[is_expense, "is_anomaly_iforest"] = flagged
     return result
 
+
 def detect_anomalies(df: pd.DataFrame) -> pd.DataFrame:
     """
     Run both detectors and combine them. Needs 'amount' and 'category' columns.
@@ -85,12 +87,13 @@ def detect_anomalies(df: pd.DataFrame) -> pd.DataFrame:
     typical = spend[is_expense].groupby(result.loc[is_expense, "category"]).transform("median")
     result["times_typical"] = (spend / typical).round(1)
 
-    # A plain-English reason the dashboard can show next to each flag
+    # A plain-English reason the dashboard can show next to each flag.
+    # Built with a loop so it also works when nothing is flagged.
     flagged = result["is_anomaly"]
-    result["reason"] = ""
-    result.loc[flagged, "reason"] = (
-        "₹" + spend[flagged].round(0).astype(int).map("{:,}".format)
-        + " is " + result.loc[flagged, "times_typical"].astype(str)
-        + "x the typical " + result.loc[flagged, "category"] + " expense"
-    )
+    result["reason"] = [
+        f"₹{abs(amount):,.0f} is {times}x the typical {category} expense" if is_flagged else ""
+        for amount, times, category, is_flagged in zip(
+            result["amount"], result["times_typical"], result["category"], flagged
+        )
+    ]
     return result
