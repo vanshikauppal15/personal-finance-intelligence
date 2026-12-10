@@ -93,4 +93,4 @@ def detect_anomalies(df: pd.DataFrame) -> pd.DataFrame:
         + " is " + result.loc[flagged, "times_typical"].astype(str)
         + "x the typical " + result.loc[flagged, "category"] + " expense"
     )
-return result
+    return result
