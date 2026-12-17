@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Khata: read your bank statement</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="/">Khata</a>
+  </header>
+
+  <main id="main" class="page">
+
+    <!-- Start screen -->
+    <section id="intro" class="intro">
+      <div class="intro__copy">
+        <h1>See where your money went</h1>
+        <p class="lede">
+          Upload a bank or UPI statement as a CSV file. Khata sorts every transaction
+          into a category, flags unusual charges, and forecasts next month's spending.
+        </p>
+
+        <div id="upload" class="upload">
+          <p id="error" class="error" role="alert" hidden></p>
+          <input id="file-input" class="visually-hidden" type="file" accept=".csv,text/csv">
+          <label for="file-input" class="button button--primary">Choose a CSV file</label>
+          <p class="upload__hint">or drop it on this panel. Up to 5 MB.</p>
+        </div>
+
+        <p class="privacy">
+          Your file is analysed on the server and deleted as soon as the analysis
+          finishes. Nothing is saved.
+        </p>
+      </div>
+
+      <figure class="example">
+        <figcaption>Three lines from the sample statement, as Khata reads them</figcaption>
+        <table>
+          <thead>
+            <tr><th scope="col">Statement line</th><th scope="col">Category</th><th scope="col" class="num">Amount</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>UPI/SWIGGY/okicici</td><td>Food</td><td class="num">₹412</td></tr>
+            <tr><td>NEFT Rent Payment</td><td>Rent</td><td class="num">₹15,000</td></tr>
+            <tr class="example__flag"><td>Amazon Pay</td><td>Shopping</td><td class="num">₹28,500</td></tr>
+          </tbody>
+        </table>
+        <p class="example__note">Amazon Pay is flagged: ₹28,500 is 15.5x the typical Shopping expense.</p>
+      </figure>
+    </section>
+
+    <!-- Loading -->
+    <section id="loading" class="loading" role="status" aria-live="polite" hidden>
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Reading your statement. This usually takes a few seconds.</p>
+    </section>
+
+    <!-- Results -->
+    <section id="result" class="result" hidden>
+      <div class="result__top">
+        <div>
+          <h1 id="result-title" tabindex="-1">Your statement</h1>
+          <p id="result-meta" class="result__meta"></p>
+        </div>
+        <button id="reset-button" type="button" class="button">Upload another file</button>
+      </div>
+
+      <!-- Forecast -->
+      <section class="hero" aria-labelledby="forecast-heading">
+        <h2 id="forecast-heading" class="hero__title"></h2>
+        <p id="forecast-figure" class="hero__figure"></p>
+        <p id="forecast-explain" class="hero__explain"></p>
+        <div class="chart chart--trend">
+          <canvas id="trend-chart" role="img" aria-label="Monthly spending chart"></canvas>
+        </div>
+        <ul class="chart-key" aria-hidden="true">
+          <li><span class="key key--spent"></span>What you spent</li>
+          <li><span class="key key--forecast"></span>Forecast</li>
+          <li><span class="key key--range"></span>Likely range</li>
+        </ul>
+        <details class="months">
+          <summary>See the monthly numbers</summary>
+          <div class="table-scroll">
+            <table id="months-table">
+              <thead>
+                <tr>
+                  <th scope="col">Month</th>
+                  <th scope="col" class="num">Money in</th>
+                  <th scope="col" class="num">Money out</th>
+                  <th scope="col" class="num">Saved</th>
+                  <th scope="col" class="num">Spending vs last month</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <!-- Key figures -->
+      <section class="figures" aria-label="Key figures">
+        <div class="figure">
+          <p class="figure__label">Money in</p>
+          <p id="fig-income" class="figure__value"></p>
+        </div>
+        <div class="figure">
+          <p class="figure__label">Money out</p>
+          <p id="fig-expenses" class="figure__value"></p>
+        </div>
+        <div class="figure">
+          <p id="fig-saved-label" class="figure__label">Saved</p>
+          <p id="fig-saved" class="figure__value"></p>
+          <p id="fig-saved-note" class="figure__note"></p>
+        </div>
+        <div class="figure">
+          <p class="figure__label">Average expense</p>
+          <p id="fig-average" class="figure__value"></p>
+        </div>
+      </section>
+
+      <!-- Categories -->
+      <section class="categories" aria-labelledby="categories-heading">
+        <h2 id="categories-heading">Where it went</h2>
+        <div class="categories__body">
+          <div class="donut">
+            <canvas id="category-chart" role="img" aria-label="Share of spending by category"></canvas>
+            <div class="donut__center">
+              <span class="donut__label">Spent</span>
+              <span id="donut-total" class="donut__total"></span>
+            </div>
+          </div>
+          <ol id="category-list" class="category-list"></ol>
+        </div>
+      </section>
+
+      <details class="dev">
+        <summary>Raw response (temporary, for checking)</summary>
+        <pre id="raw-json"></pre>
+      </details>
+    </section>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
