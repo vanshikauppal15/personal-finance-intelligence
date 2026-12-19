@@ -21,7 +21,8 @@ def upload(content, filename):
 
 temp_before = set(glob.glob(tempfile.gettempdir() + "/*.csv"))
 
-show("health check", client.get("/"), 200)
+show("health check", client.get("/health"), 200)
+show("start page", client.get("/"), 200)
 
 with open("data/sample_12_months.csv", "rb") as f:
     good = upload(f.read(), "statement.csv")
@@ -38,4 +39,4 @@ show("only 2 months of data", upload(b"Date,Description,Amount\n2026-01-05,Swigg
 show("file over 5 MB", upload(b"a" * (6 * 1024 * 1024), "big.csv"), 413)
 
 leftover = set(glob.glob(tempfile.gettempdir() + "/*.csv")) - temp_before
-print("\nTemporary files left behind:", len(leftover))
+print("\nTemporary files left behind:", len(leftover)) 

@@ -1,4 +1,4 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template
 from app.config import Config
 
 
@@ -10,6 +10,10 @@ def create_app():
     app.register_blueprint(api)
 
     @app.route("/")
+    def home():
+        return render_template("index.html")
+
+    @app.route("/health")
     def health_check():
         return {"status": "ok", "message": "Personal Finance Intelligence API running"}
 
