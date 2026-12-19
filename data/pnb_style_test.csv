@@ -1,0 +1,36 @@
+Account Statement for Account Number 0000000000001234
+
+Branch Details,
+Branch Name:,TEST BRANCH
+Branch Address:,"1 EXAMPLE ROAD, TEST CITY"
+City:, TESTCITY
+Pin:, 000000
+IFSC:,TEST0000000
+MICR Code:,000000000
+
+Customer Details,
+Customer Name:,TEST CUSTOMER
+Customer Address:,"C/O: TEST PARENT, 1 EXAMPLE ROAD"
+City:,TESTCITY
+Pin:,000000
+
+Statement Period:     01-10-2026    to     31-12-2026
+
+Txn No.,Txn Date,Description,Branch Name,Cheque No.,Dr Amount,Cr Amount,Balance
+T00000010,28/12/2026,UPI/DR/000000000010/Swiggy L/TEST/swiggy@test/Pa,-,,250.0,,5100.50 Cr.,
+T00000009,27/12/2026,UPI/CR/000000000009/FRIEND A/TEST/friend@test/P,-,,,1200.0,5350.50 Cr.,
+T00000008,15/12/2026,UPI/DR/000000000008/Uber Ind/TEST/uber@test/Pa,-,,180.5,,4150.50 Cr.,
+S0000007,01/12/2026,NEFT_IN:TEST0000001/ACME LTD SALARY/,-,,,50000.0,4331.00 Cr.,
+S0000006,20/11/2026,UPI/DR/000000000006/Zomato/TEST/zomato@test/Pa,-,,420.0,,6331.00 Cr.,
+S0000005,05/11/2026,UPI/DR/000000000005/Reliance Fresh/TEST/rf@test/Pa,-,,1850.75,,6751.00 Cr.,
+S0000004,28/10/2026,UPI/DR/000000000004/Netflix/TEST/netflix@test/Pa,-,,499.0,,8601.75 Cr.,
+S0000003,15/10/2026,UPI/DR/000000000003/Rapido/TEST/rapido@test/Pa,-,,95.0,,9100.75 Cr.,
+S0000002,10/10/2026,UPI/CR/000000000002/FRIEND B/TEST/friendb@test/P,-,,,300.0,9195.75 Cr.,
+S0000001,02/10/2026,UPI/DR/000000000001/Airtel/TEST/airtel@test/Pa,-,,599.0,,8895.75 Cr.,
+
+***Generated through PNB ONE ***
+
+Notes:
+"1. Please examine the entries, if any discrepancy is found, report it to the branch."
+"2. Customers are requested, in their own interest, not to share their PIN."
+" QAB:Quarterly Average Balances , LF Chg: Ledger Folio Charges , Intt: Interest "

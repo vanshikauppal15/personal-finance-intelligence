@@ -1,3 +1,6 @@
+import csv
+import io
+
 import pandas as pd
 
 # Columns we recognize as meaning "date"
@@ -10,8 +13,16 @@ DESCRIPTION_COLUMN_ALIASES = ["description", "narration", "remarks", "particular
 AMOUNT_COLUMN_ALIASES = ["amount", "txn amount"]
 
 # Columns we recognize as separate debit/credit columns
-DEBIT_COLUMN_ALIASES = ["debit", "withdrawal", "debit amount"]
-CREDIT_COLUMN_ALIASES = ["credit", "deposit", "credit amount"]
+DEBIT_COLUMN_ALIASES = [
+    "debit", "withdrawal", "debit amount", "debit amt", "withdrawal amt", "dr amount", "dr",
+]
+CREDIT_COLUMN_ALIASES = [
+    "credit", "deposit", "credit amount", "credit amt", "deposit amt", "cr amount", "cr",
+]
+
+# How far down a file we look for the real column headings
+MAX_LINES_TO_SEARCH = 200
+
 
 class CSVValidationError(Exception):
     """Raised when an uploaded CSV fails basic structural checks."""
@@ -22,6 +33,61 @@ def _normalize_column_name(col: str) -> str:
     """Lowercase and strip whitespace so 'Date ' and 'date' match the same alias."""
     return col.strip().lower()
 
+
+def _column_flags(normalized_columns: list) -> tuple:
+    """Which of the four things we need are present: date, description, amount, debit+credit."""
+    has_date = any(alias in normalized_columns for alias in DATE_COLUMN_ALIASES)
+    has_description = any(alias in normalized_columns for alias in DESCRIPTION_COLUMN_ALIASES)
+    has_amount = any(alias in normalized_columns for alias in AMOUNT_COLUMN_ALIASES)
+    has_debit_credit = (
+        any(alias in normalized_columns for alias in DEBIT_COLUMN_ALIASES)
+        and any(alias in normalized_columns for alias in CREDIT_COLUMN_ALIASES)
+    )
+    return has_date, has_description, has_amount, has_debit_credit
+
+
+def _find_header_line(lines: list):
+    """
+    Many bank exports start with account details (name, branch, statement period)
+    and only then show the real table. Find the line holding the column headings:
+    the first line that has a date, a description and an amount (or debit/credit).
+    Returns its position, or None if no such line exists.
+    """
+    for position, line in enumerate(lines[:MAX_LINES_TO_SEARCH]):
+        try:
+            cells = next(csv.reader([line]))
+        except (csv.Error, StopIteration):
+            continue
+        has_date, has_description, has_amount, has_debit_credit = _column_flags(
+            [_normalize_column_name(cell) for cell in cells]
+        )
+        if has_date and has_description and (has_amount or has_debit_credit):
+            return position
+    return None
+
+
+def _table_text(text: str) -> str:
+    """
+    Return just the transaction table. If the file has account details above the
+    table, they are skipped, and so are the printed notes after the first blank
+    line below the table.
+    """
+    lines = text.splitlines()
+    start = _find_header_line(lines)
+    if start is None:
+        return text  # no recognisable headings: read the file as it is
+
+    if start == 0:
+        return text  # an ordinary CSV that begins with its headings
+
+    table_lines = []
+    for line in lines[start:]:
+        if not line.strip(", \t"):  # a blank line ends the table
+            break
+        table_lines.append(line)
+    return "\n".join(table_lines)
+
+
 def validate_csv_structure(file_path: str) -> pd.DataFrame:
     """
     Performs basic structural validation on an uploaded CSV file.
@@ -29,13 +95,19 @@ def validate_csv_structure(file_path: str) -> pd.DataFrame:
     Returns the loaded DataFrame if validation passes.
     """
     try:
-        df = pd.read_csv(file_path)
+        with open(file_path, encoding="utf-8-sig", newline="") as handle:
+            text = handle.read()
+    except UnicodeDecodeError:
+        raise CSVValidationError("The file encoding is not supported. Please upload a UTF-8 encoded CSV.")
+
+    try:
+        # index_col=False: some banks end every row with an extra comma, which would
+        # otherwise make pandas treat the first column as row labels
+        df = pd.read_csv(io.StringIO(_table_text(text)), index_col=False)
     except pd.errors.EmptyDataError:
         raise CSVValidationError("The uploaded file is empty.")
     except pd.errors.ParserError:
         raise CSVValidationError("The uploaded file is not a valid CSV.")
-    except UnicodeDecodeError:
-        raise CSVValidationError("The file encoding is not supported. Please upload a UTF-8 encoded CSV.")
 
     if df.empty:
         raise CSVValidationError("The CSV file contains no data rows.")
@@ -44,14 +116,7 @@ def validate_csv_structure(file_path: str) -> pd.DataFrame:
         raise CSVValidationError("The CSV file does not have enough columns to be a transaction statement.")
 
     normalized_columns = [_normalize_column_name(c) for c in df.columns]
-
-    has_date = any(alias in normalized_columns for alias in DATE_COLUMN_ALIASES)
-    has_description = any(alias in normalized_columns for alias in DESCRIPTION_COLUMN_ALIASES)
-    has_amount = any(alias in normalized_columns for alias in AMOUNT_COLUMN_ALIASES)
-    has_debit_credit = (
-        any(alias in normalized_columns for alias in DEBIT_COLUMN_ALIASES)
-        and any(alias in normalized_columns for alias in CREDIT_COLUMN_ALIASES)
-    )
+    has_date, has_description, has_amount, has_debit_credit = _column_flags(normalized_columns)
 
     if not has_date:
         raise CSVValidationError(
@@ -72,5 +137,3 @@ def validate_csv_structure(file_path: str) -> pd.DataFrame:
         )
 
     return df
-
-
