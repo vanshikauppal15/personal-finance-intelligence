@@ -21,4 +21,4 @@ unseen = pd.DataFrame({
     "amount": [-500, -300, -250, -800],
 })
 print("\nUnseen descriptions:")
-print(categorize_transactions(unseen)[["description", "category", "category_source", "confidence", "needs_review"]])
+print(categorize_transactions(unseen)[["description", "category", "suggested_category", "confidence", "needs_review"]])

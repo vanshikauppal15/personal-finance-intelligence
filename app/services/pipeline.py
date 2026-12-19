@@ -35,7 +35,7 @@ def _review_rows(df: pd.DataFrame) -> list:
             "date": str(row["date"].date()),
             "description": row["description"],
             "amount": round(float(row["amount"]), 2),
-            "suggested_category": row["category"],
+            "suggested_category": row["suggested_category"],
             "confidence": float(row["confidence"]),
         }
         for _, row in unsure.iterrows()

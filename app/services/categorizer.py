@@ -2,12 +2,14 @@ import re
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 
 # Project root = two folders above this file (app/services/categorizer.py)
 MODEL_PATH = Path(__file__).resolve().parents[2] / "models" / "category_model.joblib"
 
-# Model predictions below this confidence get flagged for the user to review
+# Model predictions below this confidence are not trusted: the transaction is
+# put in "Unsorted" and flagged for the user to review.
 CONFIDENCE_THRESHOLD = 0.5
 
 # Order matters: the FIRST category whose keywords match wins.
@@ -52,6 +54,7 @@ def add_rule_categories(df: pd.DataFrame) -> pd.DataFrame:
     result["category"] = result["description"].apply(categorize_by_rules)
     return result
 
+
 _model = None
 
 
@@ -66,12 +69,13 @@ def _load_model():
 def categorize_transactions(df: pd.DataFrame) -> pd.DataFrame:
     """
     Rules first, then the ML model for whatever the rules missed.
-    Adds: category, category_source, confidence, needs_review.
+    Adds: category, category_source, confidence, needs_review, suggested_category.
     """
     result = add_rule_categories(df)
     result["category_source"] = "rules"
     result["confidence"] = 1.0
     result["needs_review"] = False
+    result["suggested_category"] = ""
 
     unknown = result["category"] == "Uncategorized"
     if not unknown.any():
@@ -80,15 +84,21 @@ def categorize_transactions(df: pd.DataFrame) -> pd.DataFrame:
     model = _load_model()
     if model is None:
         # No saved model found: be honest and flag these for review
-        result.loc[unknown, "category"] = "Other"
+        result.loc[unknown, "category"] = "Unsorted"
         result.loc[unknown, "category_source"] = "fallback"
         result.loc[unknown, "needs_review"] = True
         return result
 
     probs = model.predict_proba(result.loc[unknown, "description"])
     best = probs.max(axis=1)
-    result.loc[unknown, "category"] = model.classes_[probs.argmax(axis=1)]
+    guess = model.classes_[probs.argmax(axis=1)]
+    unsure = best < CONFIDENCE_THRESHOLD
+
+    result.loc[unknown, "suggested_category"] = guess
+    # A guess the model is not confident about must not pollute the totals
+    # and the anomaly detection, so it goes to "Unsorted" until reviewed.
+    result.loc[unknown, "category"] = np.where(unsure, "Unsorted", guess)
     result.loc[unknown, "category_source"] = "model"
     result.loc[unknown, "confidence"] = best.round(2)
-    result.loc[unknown, "needs_review"] = best < CONFIDENCE_THRESHOLD
+    result.loc[unknown, "needs_review"] = unsure
     return result
