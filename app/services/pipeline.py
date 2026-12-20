@@ -6,6 +6,7 @@ from app.services.analytics import compute_analytics
 from app.services.anomalies import detect_anomalies
 from app.services.categorizer import categorize_transactions
 from app.services.forecast import forecast_next_month
+from app.services.payees import extract_payee, summarise_payees
 
 
 def _anomaly_rows(df: pd.DataFrame) -> list:
@@ -17,11 +18,13 @@ def _anomaly_rows(df: pd.DataFrame) -> list:
         {
             "date": str(row["date"].date()),
             "description": row["description"],
+            "payee": extract_payee(row["description"]),
             "amount": round(float(-row["amount"]), 2),
             "category": row["category"],
             "flagged_by": row["flagged_by"],
             "times_typical": float(row["times_typical"]),
-            "reason": row["reason"],
+            # "Unsorted" is not a real category, so word it like a person would
+            "reason": row["reason"].replace("typical Unsorted expense", "typical unsorted payment"),
         }
         for _, row in flagged.iterrows()
     ]
@@ -40,6 +43,16 @@ def _review_rows(df: pd.DataFrame) -> list:
         }
         for _, row in unsure.iterrows()
     ]
+
+
+def _review_groups(df: pd.DataFrame) -> dict:
+    """The unsorted payments, grouped by who they went to (and who they came from)."""
+    unsure = df[df["needs_review"]]
+    return {
+        "count": int(len(unsure)),
+        "paid": summarise_payees(unsure[unsure["amount"] < 0]),
+        "received": summarise_payees(unsure[unsure["amount"] > 0]),
+    }
 
 
 def run_pipeline(csv_path: str) -> dict:
@@ -73,6 +86,7 @@ def run_pipeline(csv_path: str) -> dict:
         "analytics": compute_analytics(df),
         "anomalies": _anomaly_rows(df),
         "needs_review": _review_rows(df),
+        "review_groups": _review_groups(df),
         "forecast": forecast,
         "forecast_note": forecast_note,
     }
