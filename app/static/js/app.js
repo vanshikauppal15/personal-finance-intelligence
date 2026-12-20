@@ -170,7 +170,9 @@ function renderResult(data) {
   renderMonthsTable(data.analytics.monthly);
   renderFigures(summary);
   renderCategories(data.analytics.categories);
-  setText("raw-json", JSON.stringify(data, null, 2));
+  renderUnusual(data.anomalies);
+  renderReview(data.review_groups);
+  renderMethod(data);
 
   document.getElementById("result-title").focus();
 }
@@ -490,3 +492,146 @@ document.getElementById("reset-button").addEventListener("click", () => {
   setView("intro");
   fileInput.focus();
 });
+
+// ---------- Unusual charges, payments to check, and how the file was read ----------
+
+function addRow(body, cells) {
+  // Each cell is { text, className, title }. textContent keeps bank text from running as code.
+  const row = document.createElement("tr");
+  for (const cell of cells) {
+    const td = document.createElement("td");
+    td.textContent = cell.text;
+    if (cell.className) td.className = cell.className;
+    if (cell.title) td.title = cell.title;
+    row.append(td);
+  }
+  body.append(row);
+}
+
+function renderUnusual(anomalies) {
+  const body = document.querySelector("#unusual-table tbody");
+  const wrap = document.getElementById("unusual-wrap");
+  body.replaceChildren();
+
+  if (anomalies.length === 0) {
+    wrap.hidden = true;
+    setText(
+      "unusual-intro",
+      "Nothing stands out. Your spending looks consistent.",
+    );
+    return;
+  }
+
+  wrap.hidden = false;
+  const count = anomalies.length;
+  setText(
+    "unusual-intro",
+    `${count} ${count === 1 ? "charge looks" : "charges look"} much bigger than usual. ` +
+      "Unusual does not mean wrong: a new laptop is unusual, not suspicious.",
+  );
+
+  for (const a of anomalies) {
+    const strong = a.flagged_by === "both";
+    addRow(body, [
+      { text: formatDate(a.date) },
+      { text: a.payee, title: a.description },
+      { text: formatRupees(a.amount), className: "num" },
+      { text: a.reason.replace(/^₹[\d,]+ is /, "") }, // the amount already has its own column
+      {
+        text: strong ? "Both checks agree" : "One check flagged it",
+        className: strong ? "signal signal--strong" : "signal",
+      },
+    ]);
+  }
+}
+
+function renderPayeeTable(tableId, boxId, summary) {
+  const box = document.getElementById(boxId);
+  const body = document.querySelector(`#${tableId} tbody`);
+  body.replaceChildren();
+
+  box.hidden = summary.payments === 0;
+  if (summary.payments === 0) return;
+
+  for (const p of summary.payees) {
+    addRow(body, [
+      { text: p.payee },
+      { text: String(p.times), className: "num" },
+      { text: formatRupees(p.total), className: "num" },
+    ]);
+  }
+  if (summary.more_payees > 0) {
+    addRow(body, [
+      { text: `and ${summary.more_payees} more`, className: "muted" },
+      { text: "", className: "num" },
+      { text: formatRupees(summary.more_total), className: "num muted" },
+    ]);
+  }
+}
+
+function renderReview(groups) {
+  const section = document.getElementById("review");
+  section.hidden = groups.count === 0;
+  if (groups.count === 0) return;
+
+  setText(
+    "review-intro",
+    `Khata only sorts a payment when it is fairly sure. ` +
+      `${groups.count} ${groups.count === 1 ? "payment was" : "payments were"} left unsorted ` +
+      "instead of guessed. Here is who they went to. Names come from your bank's record of " +
+      "each UPI payment, so they may be shortened.",
+  );
+  renderPayeeTable("review-paid", "review-paid-box", groups.paid);
+  renderPayeeTable("review-received", "review-received-box", groups.received);
+}
+
+function renderMethod(data) {
+  const { cleaning, categorization, forecast } = data;
+  const lines = [];
+
+  let read = `Read ${cleaning.total_rows_after_cleaning} transactions.`;
+  if (cleaning.rows_dropped > 0) {
+    read +=
+      ` ${cleaning.rows_dropped} rows were set aside because they had no usable date or ` +
+      "amount, were duplicates, or moved no money.";
+  }
+  lines.push(read);
+
+  let sorting = `${categorization.by_rules} were sorted by keyword rules, for example "swiggy" means Food.`;
+  if (categorization.by_model > 0) {
+    sorting +=
+      ` ${categorization.by_model} went to a small machine-learning model, and ` +
+      `${categorization.needs_review} of those were not certain enough, so they were left unsorted.`;
+  }
+  lines.push(sorting);
+
+  lines.push(
+    "Unusual charges are found two ways: a statistics check against your usual spending in the " +
+      "same category, and an Isolation Forest model that looks at amount and category together. " +
+      "When both agree, the signal is stronger.",
+  );
+
+  if (forecast) {
+    const method =
+      forecast.method === "SARIMA"
+        ? "a SARIMA time-series model"
+        : "the average of your last three months";
+    lines.push(
+      `The forecast tries two methods on your earlier months and keeps the closer one. Here that was ${method}.`,
+    );
+  } else {
+    lines.push("A forecast needs at least four months of transactions.");
+  }
+
+  lines.push(
+    "Your file was deleted from the server as soon as this analysis finished. Nothing is stored.",
+  );
+
+  const list = document.getElementById("method-list");
+  list.replaceChildren();
+  for (const line of lines) {
+    const item = document.createElement("li");
+    item.textContent = line;
+    list.append(item);
+  }
+}

@@ -138,10 +138,65 @@
         </div>
       </section>
 
-      <details class="dev">
-        <summary>Raw response (temporary, for checking)</summary>
-        <pre id="raw-json"></pre>
-      </details>
+            <!-- Unusual charges -->
+      <section class="unusual" aria-labelledby="unusual-heading">
+        <h2 id="unusual-heading">Worth a look</h2>
+        <p id="unusual-intro" class="section-intro"></p>
+        <div id="unusual-wrap" class="table-scroll">
+          <table id="unusual-table" class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Paid to</th>
+                <th scope="col" class="num">Amount</th>
+                <th scope="col">Why it stands out</th>
+                <th scope="col">Signal</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Payments Khata could not sort -->
+      <section id="review" class="review" aria-labelledby="review-heading" hidden>
+        <h2 id="review-heading">Payments to check</h2>
+        <p id="review-intro" class="section-intro"></p>
+        <div class="review__lists">
+          <div id="review-paid-box">
+            <h3>You paid</h3>
+            <table id="review-paid" class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name in the bank's record</th>
+                  <th scope="col" class="num">Payments</th>
+                  <th scope="col" class="num">Total</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div id="review-received-box">
+            <h3>Paid you</h3>
+            <table id="review-received" class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name in the bank's record</th>
+                  <th scope="col" class="num">Payments</th>
+                  <th scope="col" class="num">Total</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- How the file was read -->
+      <section class="method" aria-labelledby="method-heading">
+        <h2 id="method-heading">How Khata read your file</h2>
+        <ul id="method-list" class="method-list"></ul>
+      </section>
     </section>
 
   </main>

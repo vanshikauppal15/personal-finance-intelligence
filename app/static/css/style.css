@@ -279,3 +279,73 @@ summary:focus-visible,
   .categories__body { grid-template-columns: 1fr; gap: 2rem; justify-items: center; }
   .category-list { width: 100%; }
 }
+
+
+/* ---------- Results: unusual charges, payments to check, method ---------- */
+.unusual, .review, .method { margin-top: 3.5rem; }
+.unusual h2, .review h2, .method h2 { font-size: 1.5rem; }
+.review h3 { font-size: 1.125rem; margin-bottom: 0.5rem; }
+.section-intro { margin-top: 0.6rem; max-width: 42rem; color: var(--muted); }
+
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.unusual .data-table { min-width: 44rem; margin-top: 0.75rem; }
+.data-table th {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 2px solid var(--ink);
+  text-align: left;
+  font-weight: 600;
+}
+.data-table th.num { text-align: right; }
+.data-table td { padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.data-table th:first-child, .data-table td:first-child { padding-left: 0; }
+.data-table th:last-child, .data-table td:last-child { padding-right: 0; }
+.data-table .muted { color: var(--muted); }
+
+.signal { white-space: nowrap; color: var(--muted); }
+.signal::before {
+  content: "";
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.5rem;
+  border: 2px solid var(--caution);
+  border-radius: 50%;
+}
+.signal--strong { color: var(--ink); font-weight: 500; }
+.signal--strong::before { background: var(--caution); }
+
+.review__lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3rem;
+  margin-top: 1.5rem;
+}
+
+.method-list { max-width: 46rem; margin: 1rem 0 0; padding-left: 1.25rem; color: var(--muted); }
+.method-list li { margin-bottom: 0.6rem; }
+
+@media (max-width: 800px) {
+  .review__lists { grid-template-columns: 1fr; gap: 2rem; }
+
+  /* On a phone, each unusual charge becomes a small stacked card instead of a wide table row */
+  .unusual .data-table { min-width: 0; }
+  .unusual .data-table thead {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .unusual .data-table tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.2rem 1rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .unusual .data-table td { display: block; padding: 0; border: 0; }
+  .unusual .data-table td:nth-child(1) { grid-column: 1; grid-row: 2; color: var(--muted); }
+  .unusual .data-table td:nth-child(2) { grid-column: 1; grid-row: 1; font-weight: 500; }
+  .unusual .data-table td:nth-child(3) { grid-column: 2; grid-row: 1; font-weight: 600; }
+  .unusual .data-table td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; }
+  .unusual .data-table td:nth-child(5) { grid-column: 1 / -1; grid-row: 4; }
+}
