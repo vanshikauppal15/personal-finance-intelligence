@@ -33,8 +33,9 @@
         </div>
 
         <p class="privacy">
-          Your file is analysed on the server and deleted as soon as the analysis
-          finishes. Nothing is saved.
+          Your file is analysed on this server and deleted as soon as the analysis
+          finishes. Nothing is saved or shared. The page loads its fonts from Google
+          Fonts; your statement is never sent to them.
         </p>
       </div>
 
@@ -201,7 +202,7 @@
 
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>
